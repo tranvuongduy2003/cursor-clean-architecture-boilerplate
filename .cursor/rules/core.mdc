@@ -1,0 +1,98 @@
+---
+alwaysApply: true
+description: Boilerplate conventions, source-of-truth pointers, repo layout, and non-negotiable invariants.
+---
+
+# CLEAN ARCHITECTURE BOILERPLATE — CORE
+
+**.NET backend boilerplate** with Clean Architecture, CQRS, and DDD. Local-only via .NET Aspire.
+
+## SOURCE OF TRUTH
+
+| Document | When to consult |
+|---|---|
+| [`docs/PRD.md`](docs/PRD.md) | Boilerplate scope and included patterns |
+| [`docs/TECHNICAL.md`](docs/TECHNICAL.md) | Architecture, CQRS, API, testing |
+| [`docs/DATABASE.md`](docs/DATABASE.md) | Schema, indexes, Redis keys |
+| [`docs/memory/current-status.md`](docs/memory/current-status.md) | Active work, blockers, session checklist |
+| [`docs/memory/decisions.md`](docs/memory/decisions.md) | Accepted architecture decisions |
+| [`docs/memory/known-issues.md`](docs/memory/known-issues.md) | Documented bugs and workarounds |
+
+**Cross-reference:** `PRD §N` for product, `Tech §N` for technical, `DB §N` for storage (section numbers in each doc).
+
+When a **rule** and a **doc** disagree, **the doc wins** — fix the rule in a follow-up PR.
+
+## NON-NEGOTIABLE INVARIANTS
+
+1. **Clean Architecture** — Domain → Application → Infrastructure; Api is the composition root. Inner layers never reference outer layers.
+2. **Domain is pure C#** — no EF Core, ASP.NET, MediatR, or Infrastructure references in `Solution.Domain`.
+3. **Aspire AppHost is the local topology source of truth** — no hand-authored `docker-compose.yml` for orchestration.
+4. **`Solution.ServiceDefaults` is mandatory** for Api.
+5. **PostgreSQL is authoritative**; Redis holds rebuildable cache only (session cache).
+6. **Sample bounded context** — `User` aggregate demonstrates DDD; replace with your domain.
+
+## REPOSITORY LAYOUT
+
+```
+src/       AppHost, ServiceDefaults, Api, Application, Domain, Infrastructure, Contracts
+tests/     Domain.UnitTests, Api.IntegrationTests, Testing.Common  (see backend-testing.mdc)
+web/       React 19 + Vite (not in .slnx; Yarn; run via Aspire `web` Vite app)
+docs/      PRD, TECHNICAL, DATABASE, memory/, specs/, plans/
+.cursor/   rules/, skills/
+```
+
+## C# NAMING AND DOCUMENTATION
+
+- **No XML doc comments** (`/// <summary>`, `/// <remarks>`) — use clear type and member names instead.
+- **No abbreviations** in type, method, property, file, or parameter names (for example `ApplicationDatabaseContext`, `userIdentifier`, `cancellationToken`; not `*Db*`, not `ct`). Exceptions: widely used framework terms (`DbContext`, `Guid`) and official library API names.
+- **No `Trading` prefix** on types or files — the solution namespace is already `Solution.*`; do not repeat `Trading` on `ApplicationDatabaseContext`, `ApiProblemDetails`, etc.
+- Every project under `src/` and `tests/` includes **`AssemblyReference.cs`** at the project root namespace. Use `AssemblyReference.Assembly` for MediatR, FluentValidation, EF configuration discovery, and endpoint registration — not `typeof(DependencyInjection).Assembly` or `Assembly.GetEntryAssembly()`.
+
+## QUALITY BARS
+
+- Prefer files **≤ 500 lines**; split when a type or handler grows unwieldy.
+- **Selective tests** — domain aggregates, small API integration suite; no coverage targets.
+- **Public HTTP APIs** — consistent route prefix; breaking changes need explicit discussion.
+- Significant architecture choices → entry in [`docs/memory/decisions.md`](docs/memory/decisions.md).
+
+## SKILLS (read before acting)
+
+When work matches a row, **read** `.cursor/skills/<name>/SKILL.md` **first** and follow it.
+
+| Work | Skill |
+|------|-------|
+| Domain / aggregates | `domain-rules` |
+| Layers / repositories | `clean-architecture-rules` |
+| Commands / queries / MediatR | `cqrs-handler-pattern` |
+| EF Core / migrations | `efcore-patterns` |
+| Live DB inspection (read-only SQL) | `postgres-mcp` |
+| Repo file tree / batch read via MCP | `filesystem-mcp` |
+| Query / index performance | `database-performance` |
+| C# style | `modern-csharp-coding-standards` |
+| DI in hosts | `dependency-injection-patterns` |
+| Aspire / AppHost | `aspire`, `aspire-configuration` |
+| Frontend data / React | `tanstack-query`, `react-expert` |
+| REST OpenAPI / API contract YAML & codegen | `openapi-contract-sync` |
+| shadcn / Tailwind | `shadcn`, `tailwind-patterns` |
+| Library APIs | `context7-research` |
+| Integration tests | `testcontainers-integration-tests` |
+| Local env broken | `env-doctor` |
+| Code review | `code-reviewer` |
+| Debug | `debugging-strategies` |
+| Commits / PRs | `create-pr`, `git-commit-writer`, `pr-description-writer`, `github-cli` |
+
+## WHEN TO CONSULT WHICH RULE
+
+| Concern | Rule |
+|---|---|
+| .NET services | `backend.mdc` |
+| Tests in `tests/**` | `backend-testing.mdc` |
+| React UI | `frontend.mdc` |
+| HTTP / API contracts | `api-guidelines.mdc` |
+| EF / PostgreSQL schema | `migration.mdc` |
+| AppHost / local run | `aspire.mdc` |
+| Specs / plans / changelog | `memory-artifacts.mdc` |
+
+## OUT OF SCOPE (unless explicitly requested)
+
+Message broker, transactional outbox, production CD, advanced observability, horizontal scaling.

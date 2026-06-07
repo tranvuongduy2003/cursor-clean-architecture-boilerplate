@@ -1,0 +1,60 @@
+# BACKEND (.NET)
+
+Source: [`docs/TECHNICAL.md`](docs/TECHNICAL.md). Consult `core.mdc` first. Tests → `backend-testing.mdc`.
+
+## Skills (read first)
+
+| Area | Skill |
+|------|-------|
+| Domain | `domain-rules` |
+| Layers | `clean-architecture-rules` |
+| Handlers | `cqrs-handler-pattern` |
+| C# style | `modern-csharp-coding-standards` |
+| DI | `dependency-injection-patterns` |
+
+## Naming and documentation
+
+- No `/// <summary>` (or other XML doc) on types or members — names must carry meaning.
+- No abbreviations in identifiers (`ApplicationDatabaseContext`, `userIdentifier`, `cancellationToken`; not `*Db*`, not `ct`).
+- No `Trading` prefix on types or files.
+- Each project has `AssemblyReference.cs`; register handlers, validators, and EF configurations via `AssemblyReference.Assembly`.
+
+## Stack
+
+- **.NET 10**, nullable on, warnings as errors where project enables it
+- **MediatR** — commands/queries; pipeline: Validation → Logging → Handler (+ UoW on commands)
+- **FluentValidation** — every command; failures never reach handler
+- **EF Core** — Infrastructure only; read queries `AsNoTracking` by default
+
+## Layer layout
+
+```
+Solution.Domain/          ← aggregates, VOs, domain events. NO outward refs.
+Solution.Application/     ← handlers, ports. Domain only.
+Solution.Infrastructure/  ← EF, Redis, repositories.
+Solution.Api/             ← HTTP, Program.cs.
+Solution.Contracts/       ← DTOs.
+```
+
+| Layer | Must not reference |
+|-------|-------------------|
+| Domain | EF, ASP.NET, MediatR, Infrastructure |
+| Application | Infrastructure, HTTP (references **Contracts** for DTOs) |
+| Api | Domain logic in endpoints |
+
+## Application (CQRS)
+
+| Commands | Notes |
+|----------|-------|
+| `RegisterUser`, `LoginUser`, `LogoutUser` | Sample auth flow |
+
+- Queries return **Contracts DTOs** — never domain entities on the read side
+- **Concurrency:** `row_version` + bounded retry at handler boundary
+
+## DON'TS
+
+- ❌ No domain rules in Api endpoints — MediatR handlers only
+- ❌ No `Task.Result` / `.Wait()` — async throughout
+- ❌ No raw SQL strings — EF LINQ or parameterized APIs
+- ❌ No reading `Environment.GetEnvironmentVariable` in handlers — `IOptions<T>` at startup
+- ❌ No catching `Exception` without log + appropriate rethrow/result
