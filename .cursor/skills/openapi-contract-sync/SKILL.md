@@ -5,7 +5,7 @@ description: Keeps the REST OpenAPI contract and frontend TypeScript types in sy
 
 # OpenAPI contract sync (REST)
 
-HTTP contract flow for **trading-simulator**. SignalR is **out of scope** (no OpenAPI/codegen for hubs).
+HTTP contract flow for **this boilerplate**.
 
 ## Source of truth
 

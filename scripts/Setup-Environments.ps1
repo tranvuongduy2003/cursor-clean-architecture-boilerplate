@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-  First-time local setup for the Clean Architecture boilerplate repository.
+  First-time local setup for the boilerplate repository.
 
 .DESCRIPTION
   Verifies prerequisites, restores .NET dependencies, seeds optional
@@ -283,15 +283,13 @@ function Initialize-McpConfig {
     Copy-Item -Path $examplePath -Destination $targetPath -Force
     Write-Ok "Created $targetPath from .mcp.json.example"
 
-    $repoPathForJson = ($RepoRoot -replace '\\', '/')
     $postgresPassword = Get-PostgresPasswordFromEnv -EnvFilePath $EnvFilePath
     $content = Get-Content -Path $targetPath -Raw
-    $content = $content.Replace('/absolute/path/to/trading-simulator', $repoPathForJson)
     $content = $content.Replace('YOUR_PASSWORD', $postgresPassword)
 
     $utf8NoBom = New-Object System.Text.UTF8Encoding $false
     [System.IO.File]::WriteAllText($targetPath, $content, $utf8NoBom)
-    Write-Ok 'Personalized MCP filesystem path and Postgres password (from .env)'
+    Write-Ok 'Personalized MCP Postgres password (from .env)'
 }
 
 Push-Location $RepoRoot

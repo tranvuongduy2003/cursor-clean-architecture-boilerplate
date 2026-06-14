@@ -45,7 +45,7 @@ After `gh pr create`, run:
 - **`projectTitle`:** Must match the board name for `gh pr edit --add-project` (fallback: fetch from `gh project view`).
 - **`ensureIssuesOnProject`:** Calls `gh project item-add` when the issue is not on the board yet.
 
-### CLI overrides (flags on `/create-pr`)
+### CLI overrides (flags on create-pr)
 
 | Flag | Example |
 |------|---------|

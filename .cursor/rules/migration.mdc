@@ -1,13 +1,12 @@
 # MIGRATIONS & DATA
 
-Source: [`docs/DATABASE.md`](docs/DATABASE.md). Consult `core.mdc` first.
+Source: [`docs/CONSTITUTION.md`](docs/CONSTITUTION.md) III, [`docs/TECHNICAL.md`](docs/TECHNICAL.md) §6, [`docs/DATABASE.md`](docs/DATABASE.md). Consult `core.mdc` first.
 
-## Skills (read first)
+**Do not load EF or database-performance skills** — schema rules live in Constitution III, Tech §6, and `architecture.mdc` §7.
 
-- `efcore-patterns`, `database-performance`
-- `postgres-mcp` — read-only MCP queries against running Postgres
+- `postgres-mcp` — read-only MCP queries against running Postgres (procedure only)
 
-**Engine:** PostgreSQL 17 · **Schema:** `app` · **Redis:** session cache only (not migrated via EF)
+**Engine:** PostgreSQL · **Redis:** rebuildable cache (not migrated via EF)
 
 ## EF Core rules
 
@@ -25,12 +24,14 @@ dotnet ef migrations add <Name> \
 
 ## Schema essentials
 
-- Tables: `users`, `user_sessions`
-- `row_version` on `users`
+- Tables follow aggregate boundaries in `TECHNICAL.md` §4
+- `row_version` on mutable aggregate roots (especially `Event` for inventory concurrency)
+
+See [`docs/DATABASE.md`](docs/DATABASE.md) when present, or Tech §6.
 
 ## Migration checklist (PR)
 
-- [ ] Matches `docs/DATABASE.md` columns, checks, and indexes
+- [ ] Matches Tech §6, `TECHNICAL.md` invariants, and EF configurations
 - [ ] Additive where possible
 - [ ] EF model uses `app` schema; concurrency tokens mapped
 - [ ] Handler transaction boundaries still valid

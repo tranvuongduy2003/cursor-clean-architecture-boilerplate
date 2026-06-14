@@ -1,39 +1,46 @@
 ---
 name: create-pr
-description: End-to-end pull request workflow for trading-simulator — branch, local CI, Conventional Commits, push, open PR, optionally link GitHub issues (Closes #N), attach Project/labels/assignees on PR and issues, and set Project Status. Use when the user runs /create-pr, create PR, open pull request, ship changes, or mentions attaching an issue to a PR.
+description: End-to-end pull request workflow — branch, local CI, Conventional Commits, push, open PR, optionally link GitHub issues (Closes #N), attach Project/labels/assignees on PR and issues, and set Project Status. Use when the user asks to create PR, open pull request, ship changes, run create-pr, or mentions attaching an issue to a PR.
 ---
 
 # Create Pull Request
 
-Orchestrates the full PR workflow for **trading-simulator**. Delegates commit messaging to `git-commit-writer` and PR body to `pr-description-writer`; uses `github-cli` for `gh pr create`.
+Orchestrates the full PR workflow for this repository. Delegates commit messaging to `git-commit-writer` and PR body to `pr-description-writer`; uses `github-cli` for `gh pr create`.
 
 ## When to use
 
-- User says: create PR, open PR, ship it, branch and PR, `/create-pr`
+- User says: create PR, open PR, ship it, branch and PR, create-pr
 - User says: create PR **for issue #N** / attach issue / link issue
 - After implementation is done and changes should land on `main` via review
 
 **Do not use** for commit-only or description-only requests — use `git-commit-writer` or `pr-description-writer` alone.
 
-## Parameters (from `/create-pr` command or user message)
+## Input and flags (parse from user message)
 
-Parse **before** Step 5 when present:
+Parse **before** Step 5.
 
-| Input | Example | Effect |
-|-------|---------|--------|
+**Issue numbers**
+
+| Form | Example | Meaning |
+|------|---------|---------|
 | Issue number(s) | `5`, `#5`, `5,6`, `5 6` | Link issues; sync Project / labels / assignees / Status |
-| `link-only` | "link only don't close" | Use `Refs #N` instead of `Closes #N` |
-| `skip-metadata` | "skip metadata" | Skip Step 7 entirely |
-| `skip-project-status` | "skip project status" | Step 7 without Status field change |
-| `status <name>` | `status In Progress` | Override Project Status option |
-| `labels a,b` | `labels enhancement` | Extra PR labels (comma-separated) |
-| `assignee x` | `assignee @me` | Extra PR assignee(s) |
-| `issue-labels a,b` | | Extra labels on linked issues |
-| `issue-assignee x` | | Extra assignees on linked issues |
+| Natural language | `create PR for issue 5` | Parse issue numbers from the message |
 
-If no issue numbers are given, run Step 7 with **PR-only** metadata (project, `prLabels`, `prAssignees` from config) when `skip-metadata` is not set and config enables `addPrToProject` or has PR labels/assignees.
+If omitted, Step 7 still runs **PR-only** metadata when configured (`addPrToProject`, `prLabels`, `prAssignees`). Otherwise Steps 1–5 only when there is nothing to sync.
 
-Otherwise Steps 1–5 only when there is nothing to sync.
+**Flags**
+
+| Flag | Default | Meaning |
+|------|---------|---------|
+| `link-closes` | **yes** | Append `Closes #N` (closes on merge to `main`) |
+| `link-only` | no | Append `Refs #N` instead (e.g. "link only don't close") |
+| `skip-metadata` | no | Skip Step 7 entirely |
+| `skip-project-status` | no | Step 7 without Status field change |
+| `status <name>` | config or `In review` | Override Project Status option |
+| `labels a,b` | — | Extra PR labels, comma-separated |
+| `assignee x` | — | Extra PR assignee (e.g. `assignee @me`) |
+| `issue-labels a,b` | — | Extra labels on linked issues |
+| `issue-assignee x` | — | Extra assignees on linked issues |
 
 ## Prerequisites
 
@@ -42,6 +49,16 @@ Otherwise Steps 1–5 only when there is nothing to sync.
 - On repo root; base branch is **`main`** unless user specifies another
 - User explicitly requested commit/PR (project rule: no surprise commits)
 - **Issue linking + Project status:** `gh auth refresh -h github.com -s read:project,project` and [`.github/github-project.json`](../../.github/github-project.json) (copy from [`github-project.json.example`](../../.github/github-project.json.example))
+
+## Workflow
+
+Execute in order:
+
+1. Steps 1–5 — branch → CI → commit → push → `gh pr create`.
+2. **Step 6** — append linked issues to PR body (`Closes #N` unless `link-only`).
+3. **Step 7** — `sync-pr-github-metadata.ps1`: PR → Project + labels + assignees; issues → board + Status + optional labels/assignees.
+
+Report PR URL, linked issues, and what metadata was applied (or skipped / failed).
 
 ## Workflow checklist
 
@@ -233,5 +250,4 @@ Mention deferred manual checks (Aspire smoke test, screenshots) in the PR Testin
 | Commit message | `git-commit-writer` |
 | PR body | `pr-description-writer` |
 | `gh` commands | `github-cli` |
-| Command entry | [`.cursor/commands/create-pr.md`](../../commands/create-pr.md) |
-| Implement before PR | `/build` in [`.cursor/commands/build.md`](../../commands/build.md) |
+| Implement before PR | `build` command in [`.cursor/commands/build.md`](../../commands/build.md) |

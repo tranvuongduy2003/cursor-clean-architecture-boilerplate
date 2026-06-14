@@ -1,23 +1,21 @@
 # BACKEND TESTING
 
-Source: [`docs/TECHNICAL.md`](docs/TECHNICAL.md). Consult `core.mdc` and `backend.mdc` first.
+Source: [`docs/CONSTITUTION.md`](docs/CONSTITUTION.md) VII, [`docs/TECHNICAL.md`](docs/TECHNICAL.md) §11. Consult `core.mdc` and `backend.mdc` first.
 
-## Skills (read first)
-
-- `.cursor/skills/testcontainers-integration-tests/SKILL.md`
+**No separate testing skill** — follow Constitution VII and mirror patterns in `tests/`.
 
 ## Tooling
 
 - **xUnit** + **FluentAssertions**
-- **Testcontainers** — real PostgreSQL + Redis in `Api.IntegrationTests`
+- **Testcontainers** — PostgreSQL, Redis in `Api.IntegrationTests` as needed
 - **Fakes** at Application **ports** only — never mock domain aggregates
 
 ## Layout
 
 ```
 tests/
-├── Domain.UnitTests/           ← aggregates, value objects
-└── Api.IntegrationTests/       ← HTTP + DB + Redis wiring
+├── Domain.UnitTests/           ← aggregates, value objects (see architecture.mdc §3)
+└── Api.IntegrationTests/       ← HTTP + infrastructure wiring
 ```
 
 ## Naming
@@ -26,29 +24,27 @@ tests/
 
 ## What to test (required focus)
 
-| Area | Examples |
-|------|----------|
+| Layer | Focus |
+|-------|-------|
 | **Domain** | Aggregate invariants, value object validation |
-| **Integration** | Register/login/logout, session persistence |
+| **Integration** | HTTP flows per spec acceptance criteria |
 
-## What not to test
-
-- Trivial getters/pass-through wiring
-- EF configuration in isolation (covered by integration paths)
-- Third-party frameworks (ASP.NET, MediatR internals)
-
-## Domain tests are pure
+## Domain unit test pattern
 
 ```csharp
 // ✅ construct aggregate directly, assert behavior/events
-var user = User.Register(...);
-user.DomainEvents.Should().ContainSingle();
-
-// ❌ no DI container, no EF, no mocks of domain types
+var user = User.Register(username, email, passwordHash);
+user.DomainEvents.Should().ContainSingle(e => e is UserRegisteredDomainEvent);
 ```
+
+## Integration test pattern
+
+- Use Testcontainers for PostgreSQL + Redis
+- Replace ports with fakes in `tests/Api.IntegrationTests/Users/Fakes/` when testing failure paths
+- Assert HTTP status + problem `code`, not raw exception messages
 
 ## DON'TS
 
-- ❌ No `Thread.Sleep` — use polling with timeout helpers
-- ❌ No tests added only to raise coverage metrics
-- ❌ No integration tests that depend on manual Docker state left from a dev machine
+- ❌ No coverage targets or trivial assertion tests
+- ❌ No mocking `User` or other aggregates in Application tests
+- ❌ No skipping `UnitOfWorkBehavior` paths in write integration tests without reason

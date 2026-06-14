@@ -1,22 +1,19 @@
 ---
-description: React 19 + TypeScript frontend — structure, state, SignalR, API client.
+description: React 19 + TypeScript frontend — structure, state, API client.
 globs: web/**/*.ts,web/**/*.tsx,web/**/*.css,web/**/package.json,web/**/vite.config.*
 alwaysApply: false
 ---
 
 # FRONTEND (web/)
 
-Source: [`docs/PRD.md`](docs/PRD.md) §8 (UI), [`docs/TECHNICAL.md`](docs/TECHNICAL.md) §11. See `design-system.mdc`, `api-guidelines.mdc`, [`docs/TRACEABILITY.md`](docs/TRACEABILITY.md). Consult `core.mdc` first.
+Source: [`docs/PRD.md`](docs/PRD.md), [`docs/TECHNICAL.md`](docs/TECHNICAL.md) §7. See `design-system.mdc`, `api-guidelines.mdc`. Consult `core.mdc` first.
 
 ## Skills (read first)
 
 | Area | Skill |
 |------|-------|
 | Server state | `tanstack-query` |
-| React patterns | `react-expert`, `vercel-react-best-practices` |
-| Composition | `vercel-composition-patterns` |
-| New UI / polish | `frontend-design` |
-| UX audit | `web-design-guidelines` |
+| UI components / styling | `shadcn`, `tailwind-patterns` |
 
 ## Stack
 
@@ -31,7 +28,7 @@ React 19, TypeScript, Vite, Tailwind v4, shadcn/ui, **TanStack Query**, **Zustan
 
 ## API access
 
-- Frontends call **Api directly** (no BFF in MVP) — cookie session, `credentials: 'include'`
+- Frontends call **Api directly** — cookie session (`credentials: 'include'`)
 - Base URL from Vite env (`VITE_*` injected by Aspire)
 - Centralize HTTP in `web/src/lib/` — feature code does not hardcode URLs
 
@@ -51,14 +48,14 @@ const sessionQuery = useQuery({
 ## Client state (Zustand)
 
 - UI-only ephemeral state
-- **Never** duplicate server session data in Zustand beyond the auth shell (`useAuthStore`)
+- **Never** duplicate server session data in Zustand beyond the auth shell
 
 ## Folder structure
 
 ```
 web/src/
   app/           providers, router
-  features/      auth | home
+  features/      auth | home | …
   components/    shared + ui/ (shadcn)
   lib/           api client, utils
   store/         zustand
@@ -71,13 +68,9 @@ One feature = one folder. Cross-feature imports via `components/` or `lib/` only
 
 react-hook-form + zod in `types/` — same schema for inference and validation.
 
-## Testing
-
-No automated frontend tests for MVP unless explicitly requested.
-
 ## DON'TS
 
 - ❌ No `useEffect` for data fetching — use TanStack Query
-- ❌ No hex colors in JSX — Tailwind semantic tokens (`bg-primary`, `text-muted-foreground`)
+- ❌ No hex colors in JSX — Tailwind semantic tokens
 - ❌ No `dangerouslySetInnerHTML` for API-sourced strings
 - ❌ No global mutable singletons outside Zustand/React context

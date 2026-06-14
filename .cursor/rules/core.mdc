@@ -7,26 +7,43 @@ description: Boilerplate conventions, source-of-truth pointers, repo layout, and
 
 **.NET backend boilerplate** with Clean Architecture, CQRS, and DDD. Local-only via .NET Aspire.
 
-## SOURCE OF TRUTH
+## SOURCE OF TRUTH (read before acting)
+
+**Do not load overlapping skills when these docs cover the task.** Skills are for procedures not spelled out below.
 
 | Document | When to consult |
 |---|---|
+| [`docs/CONSTITUTION.md`](docs/CONSTITUTION.md) | Non-negotiable invariants (architecture, CQRS, data, API, local run, naming) |
 | [`docs/PRD.md`](docs/PRD.md) | Boilerplate scope and included patterns |
 | [`docs/TECHNICAL.md`](docs/TECHNICAL.md) | Architecture, CQRS, API, testing |
 | [`docs/DATABASE.md`](docs/DATABASE.md) | Schema, indexes, Redis keys |
-| [`docs/memory/current-status.md`](docs/memory/current-status.md) | Active work, blockers, session checklist |
-| [`docs/memory/decisions.md`](docs/memory/decisions.md) | Accepted architecture decisions |
-| [`docs/memory/known-issues.md`](docs/memory/known-issues.md) | Documented bugs and workarounds |
 
-**Cross-reference:** `PRD §N` for product, `Tech §N` for technical, `DB §N` for storage (section numbers in each doc).
+**Cross-reference:** `Constitution §N`, `PRD §N`, `Tech §N`, `DB §N`.
 
-When a **rule** and a **doc** disagree, **the doc wins** — fix the rule in a follow-up PR.
+When a **rule**, **skill**, or **doc** disagree, precedence is: **Constitution → PRD / TECHNICAL / DATABASE → scoped rule → skill**. Fix the lower layer in a follow-up PR.
+
+## DOC ROUTING (prefer over skills)
+
+| Work | Read first |
+|------|------------|
+| Architecture, layers, dependencies | Constitution I · `architecture.mdc` · Tech §1–3 |
+| Domain / aggregates | Constitution I.2 · `architecture.mdc` §3 |
+| Feature scope / acceptance | Spec in `docs/specs/` · `PRD.md` (boilerplate scope) |
+| CQRS, handlers, pipeline | Constitution II · `architecture.mdc` §4–5 · Tech §4 |
+| EF Core, schema, migrations | Constitution III · Tech §6 · `migration.mdc` |
+| HTTP, errors, auth | Constitution IV · Tech §7 · `api-guidelines.mdc` |
+| Aspire / local run | Constitution V · Tech §8–10 · `aspire.mdc` |
+| Naming, file size, quality | Constitution VI |
+| Tests | Constitution VII · Tech §11 · `backend-testing.mdc` |
+| Frontend (web/) | `frontend.mdc`, `design-system.mdc` |
 
 ## NON-NEGOTIABLE INVARIANTS
 
-1. **Clean Architecture** — Domain → Application → Infrastructure; Api is the composition root. Inner layers never reference outer layers.
-2. **Domain is pure C#** — no EF Core, ASP.NET, MediatR, or Infrastructure references in `Solution.Domain`.
-3. **Aspire AppHost is the local topology source of truth** — no hand-authored `docker-compose.yml` for orchestration.
+Summarized here for quick scan; **Constitution is authoritative** if anything differs.
+
+1. **Clean Architecture** — Domain → Application → Infrastructure; Api is the composition root.
+2. **Domain is pure C#** — no EF Core, ASP.NET, MediatR, or Infrastructure in `Solution.Domain`.
+3. **Aspire AppHost** is the local topology source of truth — no hand-authored `docker-compose.yml`.
 4. **`Solution.ServiceDefaults` is mandatory** for Api.
 5. **PostgreSQL is authoritative**; Redis holds rebuildable cache only (session cache).
 6. **Sample bounded context** — `User` aggregate demonstrates DDD; replace with your domain.
@@ -37,61 +54,104 @@ When a **rule** and a **doc** disagree, **the doc wins** — fix the rule in a f
 src/       AppHost, ServiceDefaults, Api, Application, Domain, Infrastructure, Contracts
 tests/     Domain.UnitTests, Api.IntegrationTests, Testing.Common  (see backend-testing.mdc)
 web/       React 19 + Vite (not in .slnx; Yarn; run via Aspire `web` Vite app)
-docs/      PRD, TECHNICAL, DATABASE, memory/, specs/, plans/
-.cursor/   rules/, skills/
+docs/      CONSTITUTION, PRD, TECHNICAL, DATABASE, specs/
+.cursor/   rules/, skills/, commands/, hooks/, notes/, agents/
+.graph/    index.json — path→test map for agent harness
+evals/     cases/, fixtures/, run.ps1 — objective eval pipeline (harness + graph + agent)
 ```
 
 ## C# NAMING AND DOCUMENTATION
 
 - **No XML doc comments** (`/// <summary>`, `/// <remarks>`) — use clear type and member names instead.
 - **No abbreviations** in type, method, property, file, or parameter names (for example `ApplicationDatabaseContext`, `userIdentifier`, `cancellationToken`; not `*Db*`, not `ct`). Exceptions: widely used framework terms (`DbContext`, `Guid`) and official library API names.
-- **No `Trading` prefix** on types or files — the solution namespace is already `Solution.*`; do not repeat `Trading` on `ApplicationDatabaseContext`, `ApiProblemDetails`, etc.
-- Every project under `src/` and `tests/` includes **`AssemblyReference.cs`** at the project root namespace. Use `AssemblyReference.Assembly` for MediatR, FluentValidation, EF configuration discovery, and endpoint registration — not `typeof(DependencyInjection).Assembly` or `Assembly.GetEntryAssembly()`.
+- **No `Trading` prefix** on types or files — the solution namespace is already `Solution.*`.
+- Every project under `src/` and `tests/` includes **`AssemblyReference.cs`**. Use `AssemblyReference.Assembly` for MediatR, FluentValidation, EF configuration discovery, and endpoint registration.
 
 ## QUALITY BARS
 
 - Prefer files **≤ 500 lines**; split when a type or handler grows unwieldy.
 - **Selective tests** — domain aggregates, small API integration suite; no coverage targets.
 - **Public HTTP APIs** — consistent route prefix; breaking changes need explicit discussion.
-- Significant architecture choices → entry in [`docs/memory/decisions.md`](docs/memory/decisions.md).
 
-## SKILLS (read before acting)
+## PROCEDURAL SKILLS (when docs/rules are not enough)
 
-When work matches a row, **read** `.cursor/skills/<name>/SKILL.md` **first** and follow it.
+Read `.cursor/skills/<name>/SKILL.md` **only** for these workflows. Architecture, CQRS, EF, Aspire, and tests are in **rules** (`architecture.mdc`, `migration.mdc`, `aspire.mdc`, `backend-testing.mdc`) — do not load removed legacy skills.
 
-| Work | Skill |
-|------|-------|
-| Domain / aggregates | `domain-rules` |
-| Layers / repositories | `clean-architecture-rules` |
-| Commands / queries / MediatR | `cqrs-handler-pattern` |
-| EF Core / migrations | `efcore-patterns` |
-| Live DB inspection (read-only SQL) | `postgres-mcp` |
-| Repo file tree / batch read via MCP | `filesystem-mcp` |
-| Query / index performance | `database-performance` |
-| C# style | `modern-csharp-coding-standards` |
-| DI in hosts | `dependency-injection-patterns` |
-| Aspire / AppHost | `aspire`, `aspire-configuration` |
-| Frontend data / React | `tanstack-query`, `react-expert` |
-| REST OpenAPI / API contract YAML & codegen | `openapi-contract-sync` |
-| shadcn / Tailwind | `shadcn`, `tailwind-patterns` |
-| Library APIs | `context7-research` |
-| Integration tests | `testcontainers-integration-tests` |
+| Trigger | Skill |
+|---------|--------|
+| OpenAPI export / codegen / CI verify | `openapi-contract-sync` |
+| Live DB inspection (read-only SQL via MCP) | `postgres-mcp` |
+| Neo4j graph / GraphRAG queries via MCP | `neo4j-graphrag` |
 | Local env broken | `env-doctor` |
-| Code review | `code-reviewer` |
-| Debug | `debugging-strategies` |
-| Commits / PRs | `create-pr`, `git-commit-writer`, `pr-description-writer`, `github-cli` |
+| Frontend server state | `tanstack-query` |
+| shadcn / Tailwind UI | `shadcn`, `tailwind-patterns` |
+| Commits / PRs / GitHub | `create-pr`, `git-commit-writer`, `pr-description-writer`, `github-cli` |
+| User-requested code review (not `/build` agent) | `code-reviewer` |
+| Hooks blocked / verify gate / stop loop | `harness.mdc` (always on) |
+| Context compaction / progress notes | `context-memory.mdc` |
+| ReAct / Reflexion / subagent delegation | `reasoning-loop.mdc` |
+| How layers compose (worked example) | `agent-stack.mdc` |
+
+## CURSOR LAYOUT MIGRATION (where deleted items went)
+
+| Removed | Replaced by |
+|---------|-------------|
+| `.cursor/commands/create-pr.md` | [`create-pr` skill](.cursor/skills/create-pr/SKILL.md) — invoke when user asks to create/open PR |
+| `.cursor/commands/epic-review.md` | `/build` + `code-reviewer` agent |
+| `memory-artifacts.mdc` | `spec-artifacts.mdc` + `docs/specs/` |
+| `domain-rules`, `clean-architecture-rules`, `cqrs-handler-pattern`, `efcore-patterns` skills | `architecture.mdc` |
+| `aspire/` skill folder | `aspire.mdc` + Tech §8–10 |
+| `testcontainers-integration-tests` skill | `backend-testing.mdc` |
+| `debugging-strategies` skill | `reasoning-loop.mdc` + standard debug workflow |
+
+**Commands kept:** `spec.md`, `plan.md`, `build.md` only.
+
+## SLASH COMMANDS (`.cursor/commands/`)
+
+| Command | When | Outcome | Then |
+|---------|------|---------|------|
+| `/spec` | New feature slice; need product spec | `docs/specs/<timestamp>-<name>.md` | `/plan` |
+| `/plan` | Spec exists; need engineering plan | `.cursor/plans/<same-filename>.md` (never commit) | `/build` |
+| `/build` | Plan exists; implement | Code + green tests/type; delete plan when done | PR / review |
+
+Read the matching command file before executing. `/plan` and `/build` delegate to project subagents below.
+
+## PROJECT SUBAGENTS (`.cursor/agents/<name>.md`)
+
+Invoke: `Task(subagent_type="<name>", prompt="…")` or `/name` in Agent chat. **Do not** substitute generic `explore`.
+
+| name | When | readonly | parallel OK |
+|------|------|----------|-------------|
+| `codebase-explorer` | Before edits — path:line scout; no dumps | yes | yes |
+| `plan-domain-researcher` | `/plan` — Domain aggregates, invariants, events | yes | yes |
+| `plan-application-researcher` | `/plan` — CQRS commands/queries/handlers/ports | yes | yes |
+| `plan-infrastructure-researcher` | `/plan` — EF, Api, integration tests | yes | yes |
+| `plan-web-researcher` | `/plan` — web routes, TanStack Query, UI | yes | yes |
+| `graph-impact-analyst` | `/plan` or `/build` — blast radius (neo4j-graphrag MCP) | yes | yes |
+| `test-impact-analyzer` | git diff → affected tests + coverage gaps | yes | yes |
+| `build-test-writer` | `/build` bug path — red test before fix | no (tests only) | **no** |
+| `code-reviewer` | After `/build` — Reflexion with command output | yes | no |
+
+**Topology:** parallel only for readonly scouts; **parent agent** writes production code alone. `reasoning-loop.mdc` Layer 5.
+
+Worker memory: `.cursor/agent-memory/<name>.md` (durable codepaths; parent uses `.cursor/notes/progress.md`).
 
 ## WHEN TO CONSULT WHICH RULE
 
 | Concern | Rule |
 |---|---|
-| .NET services | `backend.mdc` |
+| Architecture, CQRS, DDD, layers | `architecture.mdc` |
+| .NET services (stack, DON'Ts) | `backend.mdc` |
 | Tests in `tests/**` | `backend-testing.mdc` |
 | React UI | `frontend.mdc` |
 | HTTP / API contracts | `api-guidelines.mdc` |
 | EF / PostgreSQL schema | `migration.mdc` |
 | AppHost / local run | `aspire.mdc` |
-| Specs / plans / changelog | `memory-artifacts.mdc` |
+| Implementation specs (durable) | `spec-artifacts.mdc` |
+| Agent hooks / verify gate | `harness.mdc` |
+| Session notes / compaction | `context-memory.mdc` |
+| ReAct / done criteria | `reasoning-loop.mdc` |
+| Five-layer walkthrough (example) | `agent-stack.mdc` |
 
 ## OUT OF SCOPE (unless explicitly requested)
 
