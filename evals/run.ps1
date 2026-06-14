@@ -69,6 +69,14 @@ function Get-JsonProperty {
     return $current
 }
 
+function Get-HookRunnerExecutable {
+    if (Get-Command pwsh -ErrorAction SilentlyContinue) {
+        return 'pwsh'
+    }
+
+    return 'powershell'
+}
+
 function Invoke-HookCase {
     param(
         [string]$ScriptRel,
@@ -79,7 +87,7 @@ function Invoke-HookCase {
     $stdin = Expand-FixtureText (Get-Content -LiteralPath $fixturePath -Raw -Encoding UTF8)
 
     $psi = New-Object System.Diagnostics.ProcessStartInfo
-    $psi.FileName = 'powershell'
+    $psi.FileName = Get-HookRunnerExecutable
     $psi.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$scriptPath`""
     $psi.RedirectStandardInput = $true
     $psi.RedirectStandardOutput = $true
